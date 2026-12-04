@@ -87,29 +87,26 @@ The `simulator` publishes sensor readings and ground truth. The `localizer` read
 
 ### Inside Docker
 
-In one Ubuntu terminal, start a 60-second playback.
+Use the RViz2 run from Part A or start a 60-second run from the Ubuntu terminal.
 
 ```bash
 bash run_lab2.sh --docker --realtime --seed 4 --scenario normal --inspect-topics
 ```
 
-When the run prints `Running normal`, open a second Ubuntu terminal. Replace `CONTAINER_ID` with the running container ID printed by `docker ps`.
+When the run prints `Running normal`, open **Docker Desktop → Containers**, select the running lab container, and open **Exec**. The image is `aura-lab2:jazzy-rviz` for the RViz2 run and `aura-lab2:jazzy` for the terminal run. In **Exec**, type `bash` and press Enter.
 
-```bash
-docker ps --filter ancestor=aura-lab2:jazzy
-docker exec -it CONTAINER_ID bash
-```
-
-Inside the container, list the lab topics and wait for one sensor message that contains a landmark.
+From the Bash prompt inside the container, load the lab's ROS 2 message types, list the lab topics, and read one sensor message that contains a landmark.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 source /opt/aura-lab2/install/local_setup.bash
 ros2 topic list -t | grep '^/lab2/'
-ros2 topic echo /lab2/sensors --once --filter 'len(m.landmarks) > 0'
+ros2 topic echo /lab2/sensors aura_lab2_msgs/msg/SensorFrame --once --filter 'len(m.landmarks) > 0'
 ```
 
-The live `echo` reads the next matching message while the simulator is running. Use the `--inspect-topics` output in the first terminal for the synchronized comparison at 55 s.
+To stream all sensor messages, run `ros2 topic echo /lab2/sensors aura_lab2_msgs/msg/SensorFrame` and press **Ctrl+C** to stop. The simulator stops publishing after 60 seconds. In RViz2 mode, the window stays open on the final scene. Use `--inspect-topics` for a synchronized comparison at 55 s.
+
+If you are using the Docker CLI, open the Bash prompt in a second terminal with `docker exec -it CONTAINER_ID bash`. Find the running lab container's ID with `docker ps`.
 
 ### On a native installation
 

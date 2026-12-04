@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>aura_lab2_msgs</name>
+  <version>0.1.0</version>
+  <description>Time-aligned observations for AURA Lab 2.</description>
+  <maintainer email="aura-laboratory@users.noreply.github.com">AURA Laboratory</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>rosidl_default_generators</build_depend>
+  <depend>std_msgs</depend>
+  <exec_depend>rosidl_default_runtime</exec_depend>
+  <member_of_group>rosidl_interface_packages</member_of_group>
+</package>

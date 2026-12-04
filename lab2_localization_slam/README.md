@@ -8,16 +8,16 @@ Estimate the planar pose and a map of unknown landmarks from noisy wheel encoder
 
 ### Windows with Docker Desktop and WSL2
 
-Start Docker Desktop. In **Settings → Resources → WSL Integration**, enable your Ubuntu distribution and select **Apply & restart**. The Docker route works with Ubuntu 22.04 or 24.04 in WSL2 because ROS 2 Jazzy runs inside the container.
+Use Ubuntu 24.04 in WSL2. If it is missing, install it from an administrator Command Prompt with `wsl --install -d Ubuntu-24.04`.
 
-In **Windows Command Prompt**, list your distributions and open the one marked as version 2. Use its exact name in the second command.
+Start Docker Desktop. In **Settings → Resources → WSL Integration**, enable **Ubuntu-24.04** and select **Apply & restart**.
+
+In **Windows Command Prompt**, check that `Ubuntu-24.04` shows version 2, then open it.
 
 ```cmd
 wsl --list --verbose
-wsl -d Ubuntu-22.04
+wsl -d Ubuntu-24.04
 ```
-
-If you need to install an Ubuntu distribution, run `wsl --install -d Ubuntu-24.04` in an administrator terminal. Use `Ubuntu-24.04` in the launch command once it appears in the list.
 
 Run the remaining commands **inside Ubuntu**. Check that `docker version` displays both **Client** and **Server**. To use RViz2 on Windows, WSLg must be available and `DISPLAY` must have a value such as `:0`.
 
@@ -35,8 +35,6 @@ cd ~
 git clone https://github.com/aura-laboratory/AURA_ROBOTICS_LAB2_STUDENTS.git
 cd AURA_ROBOTICS_LAB2_STUDENTS/lab2_localization_slam
 ```
-
-For a private repository, use a GitHub account that has access. See [GitHub sign-in](#github-sign-in-for-a-private-repository) if the clone prompts for a password.
 
 ### Build the Docker images
 
@@ -139,23 +137,6 @@ The known initial pose anchors the `map` frame. In each joint state, the robot p
 Blue is the true pose and map, orange is wheel odometry, and green is the reference EKF. The sensor circle shows its range. Short cyan lines identify landmarks measured at that time, and the green ellipse shows the filter's position uncertainty. The marker array is available on `/lab2/scene` during RViz2 playback.
 
 For Docker, use a graphical x86-64 Linux session with X11 or XWayland, or WSL2 with WSLg.
-
-## GitHub sign-in for a private repository
-
-For the ZIP, sign in to GitHub in your browser with an account that can open the repository. For an HTTPS clone from Ubuntu, use the GitHub CLI browser sign-in. If `gh` is missing, install it with `sudo apt update` and `sudo apt install gh`.
-
-```bash
-gh auth login --hostname github.com --web
-```
-
-If the browser does not open automatically from WSL, open the URL printed by `gh` in Windows and enter the one-time code there. After the terminal confirms sign-in, reuse that credential for the clone.
-
-```bash
-cd ~
-git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
-  clone https://github.com/aura-laboratory/AURA_ROBOTICS_LAB2_STUDENTS.git
-cd AURA_ROBOTICS_LAB2_STUDENTS/lab2_localization_slam
-```
 
 ## Docker troubleshooting
 

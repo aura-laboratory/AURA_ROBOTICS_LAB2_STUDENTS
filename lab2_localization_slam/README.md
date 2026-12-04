@@ -2,66 +2,127 @@
 
 Estimate the planar pose and a map of unknown landmarks from noisy wheel encoders and robot-frame range and bearing. Compare wheel odometry and the reference EKF-SLAM estimate against ground truth. The experiments follow Lecture 10 on landmark SLAM, limited sensing, state correlations, and loop closure.
 
-**Course handout** [Ρομποτική 2026–2027 — Lab 2](ASSIGNMENT_EL.md)
+**Course handout** [Ρομποτική 2026–2027 — Lab 2](ASSIGNMENT_EL.md) · [PDF](ASSIGNMENT_EL.pdf)
 
-## Ubuntu 24.04 and WSL2
+## Setup
 
-Use Ubuntu 24.04, either directly or under WSL2. The installer sets up ROS 2 Jazzy, builds one message package, and checks the Python imports. A fresh machine needs Internet access and permission to install Ubuntu packages. The simulation and plots run headless.
+### Windows with Docker Desktop and WSL2
 
-If you need to install Ubuntu for WSL2, run this in Windows PowerShell and then open Ubuntu from the Start menu.
+Start Docker Desktop. In **Settings → Resources → WSL Integration**, enable your Ubuntu distribution and select **Apply & restart**. The Docker route works with Ubuntu 22.04 or 24.04 in WSL2 because ROS 2 Jazzy runs inside the container.
 
-```powershell
-wsl --install -d Ubuntu-24.04
+In **Windows Command Prompt**, list your distributions and open the one marked as version 2. Use its exact name in the second command.
+
+```cmd
+wsl --list --verbose
+wsl -d Ubuntu-22.04
 ```
 
-In Ubuntu, keep the repository in your Linux home directory. From the course repository:
+If you need to install an Ubuntu distribution, run `wsl --install -d Ubuntu-24.04` in an administrator terminal. Use `Ubuntu-24.04` in the launch command once it appears in the list.
+
+Run the remaining commands **inside Ubuntu**. Check that `docker version` displays both **Client** and **Server**. To use RViz2 on Windows, WSLg must be available and `DISPLAY` must have a value such as `:0`.
 
 ```bash
-cd lab2_localization_slam
-./install_lab2.sh
-./run_lab2.sh
+docker version
+echo "$DISPLAY"
 ```
 
-The lab simulates 60 seconds of motion in a few seconds. A successful run prints **600 samples** and reports the return to landmark L1. Open the printed results folder for `localization.png` (trajectories and final map), `covariance.png` (uncertainty over time and joint covariance around the return), and the numeric results in `trajectory.csv`, `landmarks.csv`, and `metrics.json`. In `trajectory.csv`, `left_delta_rad` and `right_delta_rad` are the measured wheel rotations during the 0.1 s step ending at `time_s`. On WSL2, run `explorer.exe results` to open the results in Windows.
+### Get the lab files
 
-Each new results folder includes the scenario, the UTC export timestamp (marked with `Z`), and a four-digit run ID. For example, `normal-2026-12-03T141502.123456Z-0427`.
-
-### Other Ubuntu releases
-
-With a working Docker Engine or Docker Desktop with WSL2 integration, use the same two commands with `--docker`:
+In your Ubuntu or Linux shell, clone the student repository into your Linux home directory. You can also download the repository from GitHub using **Code → Download ZIP**, then extract it and open its `lab2_localization_slam` folder.
 
 ```bash
-./install_lab2.sh --docker
-./run_lab2.sh --docker
+cd ~
+git clone https://github.com/aura-laboratory/AURA_ROBOTICS_LAB2_STUDENTS.git
+cd AURA_ROBOTICS_LAB2_STUDENTS/lab2_localization_slam
 ```
 
-Docker builds the ROS message package once and runs the Python code directly from your checkout. Results still appear under `results/`. If your network uses a custom TLS CA, set `AURA_LAB2_CA_BUNDLE` to the path of your trusted CA bundle when building.
+For a private repository, use a GitHub account that has access. See [GitHub sign-in](#github-sign-in-for-a-private-repository) if the clone prompts for a password.
 
-## Run the experiments
+### Build the Docker images
+
+From `lab2_localization_slam`, build both images once. The second image adds RViz2 for Part A. On Linux, use the same commands with a running Docker Engine.
 
 ```bash
-./run_lab2.sh --seed 7 --scenario normal
-./run_lab2.sh --seed 7 --scenario no-loop
+bash install_lab2.sh --docker
+bash install_lab2.sh --docker --rviz
 ```
 
-The robot follows a 60-second rectangular circuit. The sensor reports the range and bearing to all landmarks within 2 m once a second, including the ID used for data association. The `no-loop` scenario withholds only observations of L1 on the return. Both runs reuse the same route, encoder samples, and remaining landmark measurements. The optional `dropout` scenario additionally illustrates a sensor outage from 20.0 through 38.0 s. `--measurement-scale` scales the EKF's assumed measurement covariance and leaves the sensor data unchanged. Use `--odometry midpoint` to compare integration methods for the wheel-only baseline.
+If a build fails while invoking `docker-credential-desktop.exe`, use the [Docker troubleshooting steps](#docker-troubleshooting).
 
-For Question B, run the lab with `--inspect-topics` to print the sensor readings, ground truth, wheel odometry, and reference EKF-SLAM estimate at the same simulation timestamp (55 s). The option works with both native and Docker runs. For Question C, compare the snapshots from `normal` and `no-loop` with the same seed.
+### Native Ubuntu 24.04
 
-If you installed the earlier pose-fix version, rerun the installer once to rebuild the updated ROS message types.
+On Ubuntu 24.04, you can install the lab directly. The installer sets up ROS 2 Jazzy, builds the custom message package, and checks the Python imports. Install RViz2 separately if you need the graphical view.
+
+```bash
+bash install_lab2.sh
+sudo apt install ros-jazzy-rviz2
+```
+
+## Run the assignment
+
+Replace `4` in the examples with the last digit of your student ID. Use the same seed throughout.
+
+```bash
+# Part A: watch the normal run in RViz2.
+bash run_lab2.sh --docker --rviz --seed 4 --scenario normal
+
+# Part B: print matching ROS 2 messages at 55 s.
+bash run_lab2.sh --docker --seed 4 --scenario normal --inspect-topics
+
+# Part C: compare the same timestamp with the return observation withheld.
+bash run_lab2.sh --docker --seed 4 --scenario no-loop --inspect-topics
+```
+
+For a native installation, omit `--docker`. RViz2 plays the full 60-second run. Close the RViz2 window after playback so the Docker script can copy the results to `results/`. The headless runs for Parts B and C complete in a few seconds. A successful run prints **600 samples** and a `Results:` path.
+
+The simulated sensor reports the range and bearing of landmarks within 2 m once a second. The `no-loop` scenario withholds the observations of L1 during the return. The route, encoder measurements, and other landmark observations are the same in both runs. The `dropout` scenario illustrates a sensor outage from 20.0 through 38.0 s. The `--measurement-scale` option scales the EKF's assumed measurement covariance. The `--odometry midpoint` option selects a different integration method for the wheel-only baseline.
+
+### Find the results
+
+The `Results:` folder contains `localization.png` for the trajectories and final map, `covariance.png` for uncertainty, and `trajectory.csv`, `landmarks.csv`, and `metrics.json` for the numeric results. In `trajectory.csv`, `left_delta_rad` and `right_delta_rad` give the measured wheel rotations for the 0.1 s step ending at `time_s`. From WSL, you can open the results folder in Windows with `explorer.exe results`.
+
+Each run folder includes the scenario, the UTC export timestamp marked with `Z`, and a four-digit run ID, such as `normal-2026-12-03T141502.123456Z-0427`.
 
 ## Observe the ROS graph
 
 The `simulator` publishes sensor readings and ground truth. The `localizer` reads the sensor topic and publishes the wheel odometry and reference EKF-SLAM estimate. The `evaluator` joins those messages by timestamp.
 
-To see the full ROS messages on a native install, run `./run_lab2.sh --realtime` for a 60-second playback. In a second terminal, from the Lab 2 folder:
+### Inside Docker
+
+In one Ubuntu terminal, start a 60-second playback.
+
+```bash
+bash run_lab2.sh --docker --realtime --seed 4 --scenario normal --inspect-topics
+```
+
+When the run prints `Running normal`, open a second Ubuntu terminal. Replace `CONTAINER_ID` with the running container ID printed by `docker ps`.
+
+```bash
+docker ps --filter ancestor=aura-lab2:jazzy
+docker exec -it CONTAINER_ID bash
+```
+
+Inside the container, list the lab topics and wait for one sensor message that contains a landmark.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source /opt/aura-lab2/install/local_setup.bash
+ros2 topic list -t | grep '^/lab2/'
+ros2 topic echo /lab2/sensors --once --filter 'len(m.landmarks) > 0'
+```
+
+The live `echo` reads the next matching message while the simulator is running. Use the `--inspect-topics` output in the first terminal for the synchronized comparison at 55 s.
+
+### On a native installation
+
+Run `bash run_lab2.sh --realtime --seed 4` in the first terminal. From the lab folder in a second terminal:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 source .aura_runtime/install/local_setup.bash
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-ros2 topic list
-ros2 topic echo --once /lab2/sensors
+ros2 topic list -t | grep '^/lab2/'
+ros2 topic echo /lab2/sensors --once
 ```
 
 | Topic under `/lab2` | Contents |
@@ -73,30 +134,39 @@ ros2 topic echo --once /lab2/sensors
 
 The known initial pose anchors the `map` frame. In each joint state, the robot pose comes first, followed by the x/y coordinates in the order given by `landmark_ids`. If you run concurrent experiments on a native install, give each one a distinct `--namespace`.
 
-## Optional: watch the experiment in RViz2
+## Reading the RViz2 display
 
-RViz shows the same 60-second simulation live. Blue is the true pose and map,
-orange is wheel odometry, and green is the reference EKF. The sensor circle shows its range. Short cyan lines identify the
-landmarks measured at that time. The green ellipse shows the reference filter's
-position uncertainty. The scene shows when the robot returns to L1.
+Blue is the true pose and map, orange is wheel odometry, and green is the reference EKF. The sensor circle shows its range. Short cyan lines identify landmarks measured at that time, and the green ellipse shows the filter's position uncertainty. The marker array is available on `/lab2/scene` during RViz2 playback.
 
-On x86-64 graphical Linux (X11 or Wayland with XWayland) or WSL2 with WSLg, build the
-optional Docker image once, then launch the experiment:
+For Docker, use a graphical x86-64 Linux session with X11 or XWayland, or WSL2 with WSLg.
 
-```bash
-bash install_lab2.sh --docker --rviz
-bash run_lab2.sh --docker --rviz --seed 7
-```
+## GitHub sign-in for a private repository
 
-The RViz image uses the ROS Jazzy Desktop base and is larger than the base lab
-image. After playback, close the RViz window to return to the terminal and copy
-the reports to `results/`. Use `--scenario no-loop` to see the alternative run.
-
-On a native Ubuntu 24.04 installation with a graphical session:
+For the ZIP, sign in to GitHub in your browser with an account that can open the repository. For an HTTPS clone from Ubuntu, use the GitHub CLI browser sign-in. If `gh` is missing, install it with `sudo apt update` and `sudo apt install gh`.
 
 ```bash
-sudo apt install ros-jazzy-rviz2
-bash run_lab2.sh --rviz --seed 7
+gh auth login --hostname github.com --web
 ```
 
-The marker array is also available as `/lab2/scene` while RViz mode is active.
+If the browser does not open automatically from WSL, open the URL printed by `gh` in Windows and enter the one-time code there. After the terminal confirms sign-in, reuse that credential for the clone.
+
+```bash
+cd ~
+git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+  clone https://github.com/aura-laboratory/AURA_ROBOTICS_LAB2_STUDENTS.git
+cd AURA_ROBOTICS_LAB2_STUDENTS/lab2_localization_slam
+```
+
+## Docker troubleshooting
+
+- **`docker` is unavailable in WSL.** Start Docker Desktop and check **Settings → Resources → WSL Integration**. Enable the exact Ubuntu distribution you are using, select **Apply & restart**, and run `docker version` again inside Ubuntu.
+- **The build fails with `docker-credential-desktop.exe: exec format error`.** The credential helper fails while Docker is looking up the public ROS image. Build the images with a temporary Docker configuration for these two commands.
+
+  ```bash
+  lab_docker_config=$(mktemp -d)
+  DOCKER_CONFIG="$lab_docker_config" bash install_lab2.sh --docker
+  DOCKER_CONFIG="$lab_docker_config" bash install_lab2.sh --docker --rviz
+  ```
+
+  After a successful build, use the regular `run_lab2.sh` command from Part A. If you also want to diagnose the Windows executable error, run `/mnt/c/Windows/System32/cmd.exe /c ver` inside Ubuntu. If it gives the same error, quit Docker Desktop, run `wsl --shutdown` from Windows Command Prompt, reopen Docker Desktop and Ubuntu, and try again. This restarts all running WSL distributions.
+- **The build reports a certificate error on a managed network.** Set `AURA_LAB2_CA_BUNDLE` to the path of your trusted CA bundle when building.
